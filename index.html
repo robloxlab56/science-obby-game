@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🔬 SCIENCE OBBY - 100 Question Mega Quiz 🔭</title>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: 'Segoe UI', 'Poppins', sans-serif; }
+        
+        #play-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #0a0f2a, #03050b);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            cursor: pointer;
+            transition: opacity 0.6s ease;
+        }
+        .play-card {
+            background: rgba(10, 20, 40, 0.85);
+            border-radius: 48px;
+            padding: 32px 60px;
+            text-align: center;
+            border: 2px solid #4effb5;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+        .play-btn {
+            background: #ffbb44;
+            border: none;
+            padding: 18px 48px;
+            font-size: 28px;
+            font-weight: bold;
+            border-radius: 60px;
+            color: #1f2a3a;
+            cursor: pointer;
+            transition: 0.05s linear;
+        }
+        .quiz-podium {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 580px;
+            background: #0a0f1ed9;
+            backdrop-filter: blur(12px);
+            border-radius: 32px;
+            border: 1px solid #77ddff;
+            color: white;
+            padding: 16px 20px;
+            text-align: center;
+            pointer-events: auto;
+            z-index: 60;
+        }
+        .options-panel {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 12px;
+        }
+        .opt-card {
+            background: #161e30;
+            padding: 8px 16px;
+            border-radius: 40px;
+            flex: 1;
+            border-left: 6px solid;
+            font-weight: bold;
+        }
+        .chat-corner {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            width: 320px;
+            background: rgba(0,0,0,0.55);
+            backdrop-filter: blur(8px);
+            border-radius: 20px;
+            pointer-events: auto;
+            z-index: 60;
+        }
+        .chat-msgs {
+            height: 110px;
+            padding: 10px;
+            color: #f0f0f0;
+            overflow-y: auto;
+            font-size: 13px;
+        }
+        .chat-field {
+            width: 100%;
+            background: #0a0e17cc;
+            border: none;
+            padding: 12px;
+            color: white;
+            border-radius: 0 0 20px 20px;
+            outline: none;
+        }
+        #crosshair {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 8px; height: 8px;
+            background: white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 100;
+        }
+        .progress-bar {
+            position: absolute;
+            top: 120px;
+            right: 20px;
+            background: #000000aa;
+            padding: 12px 18px;
+            border-radius: 30px;
+            color: #ffdd88;
+            font-weight: bold;
+            font-size: 18px;
+            pointer-events: none;
+            z-index: 60;
+            backdrop-filter: blur(4px);
+        }
+        .restart-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: #ff8800aa;
+            padding: 6px 12px;
+            border-radius: 20px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 60;
+            backdrop-filter: blur(4px);
+        }
+        .loader-screen {
+            position: fixed;
+            inset: 0;
+            background: #020617;
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.8s;
+        }
+        .loader-spinner {
+            width: 70px;
+            height: 70px;
+            border: 6px solid #2c3e66;
+            border-top: 6px solid #4effb5;
+            border-radius: 50%;
+            animation: spinLoader 0.9s infinite linear;
+        }
+        @keyframes spinLoader { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .control-footer {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: #000000aa;
+            padding: 8px 15px;
+            border-radius: 50px;
+            font-size: 12px;
+            color: #bbffdd;
+            pointer-events: none;
+            z-index: 60;
+        }
+        .question-counter {
+            position: absolute;
+            top: 100px;
+            left: 20px;
+            background: #000000aa;
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #88ffaa;
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 60;
+        }
+    </style>
+</head>
+<body>
+
+<div id="loader-screen" class="loader-screen">
+    <div class="loader-spinner"></div>
+    <div class="loader-text" style="color:white; margin-top:20px;">🔬 LOADING SCIENCE OBBY 🔭</div>
+    <div style="color: #aaccff; margin-top: 15px;">Loading 100+ science questions database...</div>
+</div>
+
+<div id="play-overlay">
+    <div class="play-card">
+        <div class="play-btn">⚡ CLICK TO PLAY ⚡</div>
+        <div style="color: #ccddff; margin-top: 16px;">🎮 WASD + SPACE | 🖱️ Mouse to look | 🔁 R = FULL RESTART</div>
+        <div style="color: #ffdd88; margin-top: 12px;">📚 ANSWER 3 RANDOM QUESTIONS FROM 100+ SCIENCE DATABASE!</div>
+    </div>
+</div>
+
+<div id="ui-layer">
+    <div class="quiz-podium" id="quiz-podium">
+        <div><span style="background:#2a6f8f; padding:4px 14px; border-radius:60px; font-size:12px;" id="quiz-stage-badge">🎲 100+ QUESTION BANK</span></div>
+        <div class="quiz-question-text" id="quiz-question-text" style="font-size:18px; font-weight:bold; margin:10px 0;">Loading questions...</div>
+        <div class="options-panel">
+            <div class="opt-card" style="border-left-color: #ff5e5e;">🔴 A: <span id="opt-A-text">---</span></div>
+            <div class="opt-card" style="border-left-color: #6eff6e;">🟢 B: <span id="opt-B-text">---</span></div>
+            <div class="opt-card" style="border-left-color: #5e9eff;">🔵 C: <span id="opt-C-text">---</span></div>
+        </div>
+    </div>
+    
+    <div class="progress-bar" id="progress-display">
+        📋 Question <span id="current-q-num">1</span>/<span id="total-q-count">3</span>
+    </div>
+    
+    <div class="question-counter" id="bank-counter">
+        📚 Question Bank: <span id="bank-size">100</span>+ questions
+    </div>
+
+    <div class="chat-corner">
+        <div class="chat-msgs" id="chat-messages">
+            <div>🧪 <span style="color:#88ffaa;">[Lab Assistant]</span> Step onto the correct colored block!</div>
+            <div>🌟 <span style="color:#ffcc88;">[Teacher]</span> 3 random questions from 100+ database!</div>
+        </div>
+        <input type="text" id="chat-input-field" class="chat-field" placeholder="💬 Chat here or press /" autocomplete="off">
+    </div>
+
+    <div id="crosshair"></div>
+    <div class="restart-hint">🔁 Press R for FULL RESTART (back to start + new random questions!)</div>
+    <div class="control-footer">🖱️ LOCK MOUSE → look around | WASD move | SPACE jump</div>
+</div>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+        }
+    }
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+
+    // ========== 100+ PRIMARY SCIENCE QUESTIONS ==========
+    const SCIENCE_QUESTION_BANK = [
+        // Biology - Plants & Animals (1-15)
+        { question: "🌿 What part of a plant absorbs water from soil?", options: { A: "Stem", B: "Roots", C: "Leaves" }, correct: "B" },
+        { question: "🌻 What process do plants use to make their own food?", options: { A: "Respiration", B: "Photosynthesis", C: "Digestion" }, correct: "B" },
+        { question: "🐘 What is the largest land animal?", options: { A: "Rhino", B: "Elephant", C: "Hippo" }, correct: "B" },
+        { question: "🐋 What is the largest animal on Earth?", options: { A: "Great White Shark", B: "Blue Whale", C: "Giant Squid" }, correct: "B" },
+        { question: "🦒 What animal has the longest neck?", options: { A: "Camel", B: "Giraffe", C: "Ostrich" }, correct: "B" },
+        { question: "🐝 Which insect produces honey?", options: { A: "Ant", B: "Bee", C: "Wasp" }, correct: "B" },
+        { question: "🦋 What is the butterfly's life cycle stage after caterpillar?", options: { A: "Egg", B: "Chrysalis", C: "Adult" }, correct: "B" },
+        { question: "🐸 What is the process called when a tadpole becomes a frog?", options: { A: "Metamorphosis", B: "Photosynthesis", C: "Germination" }, correct: "A" },
+        { question: "🐧 Which bird cannot fly but swims well?", options: { A: "Ostrich", B: "Penguin", C: "Kiwi" }, correct: "B" },
+        { question: "🦷 What is the hardest substance in the human body?", options: { A: "Bone", B: "Tooth Enamel", C: "Fingernail" }, correct: "B" },
+        { question: "🧠 Which organ controls the human body?", options: { A: "Heart", B: "Brain", C: "Lungs" }, correct: "B" },
+        { question: "🩸 What color is human blood inside the body?", options: { A: "Blue", B: "Red", C: "Purple" }, correct: "B" },
+        { question: "🦴 How many bones does an adult human have?", options: { A: "206", B: "150", C: "300" }, correct: "A" },
+        { question: "💪 What is the strongest muscle in the human body?", options: { A: "Heart", B: "Masseter (jaw)", C: "Quadriceps" }, correct: "B" },
+        { question: "👁️ What part of the eye controls the amount of light entering?", options: { A: "Retina", B: "Pupil", C: "Cornea" }, correct: "B" },
+        
+        // Physics & Chemistry (16-35)
+        { question: "🔥 Which state of matter has a fixed shape?", options: { A: "Liquid", B: "Gas", C: "Solid" }, correct: "C" },
+        { question: "💧 What is H2O commonly known as?", options: { A: "Oxygen", B: "Salt", C: "Water" }, correct: "C" },
+        { question: "⚡ What force pulls objects toward Earth?", options: { A: "Magnetism", B: "Gravity", C: "Friction" }, correct: "B" },
+        { question: "❄️ What is the freezing point of water in Celsius?", options: { A: "0°C", B: "32°C", C: "-10°C" }, correct: "A" },
+        { question: "🔥 What is the boiling point of water in Celsius?", options: { A: "50°C", B: "100°C", C: "200°C" }, correct: "B" },
+        { question: "🌡️ What instrument measures temperature?", options: { A: "Barometer", B: "Thermometer", C: "Speedometer" }, correct: "B" },
+        { question: "⚛️ What is the center of an atom called?", options: { A: "Proton", B: "Nucleus", C: "Electron" }, correct: "B" },
+        { question: "🔋 What type of energy does a battery store?", options: { A: "Thermal", B: "Chemical", C: "Nuclear" }, correct: "B" },
+        { question: "💡 What type of energy does a light bulb produce?", options: { A: "Heat only", B: "Light and Heat", C: "Sound" }, correct: "B" },
+        { question: "🎵 What type of wave is sound?", options: { A: "Light wave", B: "Longitudinal wave", C: "Radio wave" }, correct: "B" },
+        { question: "🌈 What are the three primary colors of light?", options: { A: "Red, Blue, Yellow", B: "Red, Green, Blue", C: "Red, Yellow, Green" }, correct: "B" },
+        { question: "🧲 What type of metal is attracted to a magnet?", options: { A: "Copper", B: "Iron", C: "Aluminum" }, correct: "B" },
+        { question: "⚡ What is the unit of electrical resistance?", options: { A: "Volt", B: "Ohm", C: "Ampere" }, correct: "B" },
+        { question: "🔬 Who invented the light bulb?", options: { A: "Einstein", B: "Newton", C: "Edison" }, correct: "C" },
+        { question: "🔭 Who discovered gravity?", options: { A: "Galileo", B: "Newton", C: "Copernicus" }, correct: "B" },
+        { question: "🧪 What gas do humans breathe out?", options: { A: "Oxygen", B: "Carbon Dioxide", C: "Nitrogen" }, correct: "B" },
+        { question: "🌬️ What gas do humans breathe in?", options: { A: "Oxygen", B: "Carbon Dioxide", C: "Hydrogen" }, correct: "A" },
+        { question: "💨 What is the fastest land animal?", options: { A: "Lion", B: "Cheetah", C: "Leopard" }, correct: "B" },
+        { question: "🏃 What is the fastest fish in the ocean?", options: { A: "Tuna", B: "Sailfish", C: "Shark" }, correct: "B" },
+        { question: "🦅 What bird has the largest wingspan?", options: { A: "Eagle", B: "Albatross", C: "Condor" }, correct: "B" },
+        
+        // Astronomy & Space (36-55)
+        { question: "🪐 Which planet is closest to the Sun?", options: { A: "Venus", B: "Mercury", C: "Mars" }, correct: "B" },
+        { question: "🌍 Which is the largest planet in our solar system?", options: { A: "Saturn", B: "Jupiter", C: "Neptune" }, correct: "B" },
+        { question: "🪐 Which planet has the most visible rings?", options: { A: "Jupiter", B: "Saturn", C: "Uranus" }, correct: "B" },
+        { question: "🔴 Which planet is known as the Red Planet?", options: { A: "Mars", B: "Jupiter", C: "Venus" }, correct: "A" },
+        { question: "🌞 What is the main source of energy for Earth?", options: { A: "Moon", B: "Sun", C: "Stars" }, correct: "B" },
+        { question: "🌙 What is the Earth's only natural satellite?", options: { A: "Moon", B: "Mars", C: "Sun" }, correct: "A" },
+        { question: "⭐ What is the closest star to Earth (besides the Sun)?", options: { A: "Alpha Centauri", B: "Proxima Centauri", C: "Sirius" }, correct: "B" },
+        { question: "🌌 What galaxy do we live in?", options: { A: "Andromeda", B: "Milky Way", C: "Sombrero" }, correct: "B" },
+        { question: "🚀 What was the first animal in space?", options: { A: "Monkey", B: "Dog (Laika)", C: "Mouse" }, correct: "B" },
+        { question: "👨‍🚀 Who was the first person to walk on the Moon?", options: { A: "Buzz Aldrin", B: "Neil Armstrong", C: "Yuri Gagarin" }, correct: "B" },
+        { question: "🛰️ What is the name of the telescope that orbits Earth?", options: { A: "Hubble", B: "Kepler", C: "James Webb" }, correct: "A" },
+        { question: "🌑 What is it called when the Moon passes between Earth and the Sun?", options: { A: "Lunar Eclipse", B: "Solar Eclipse", C: "New Moon" }, correct: "B" },
+        { question: "🌕 What phase comes after a full moon?", options: { A: "New Moon", B: "Waning Gibbous", C: "First Quarter" }, correct: "B" },
+        { question: "🪦 What is a shooting star actually?", options: { A: "Meteor", B: "Comet", C: "Asteroid" }, correct: "A" },
+        { question: "☄️ What is a dirty snowball in space called?", options: { A: "Meteor", B: "Comet", C: "Asteroid" }, correct: "B" },
+        { question: "🪨 What is the asteroid belt located between?", options: { A: "Earth and Mars", B: "Mars and Jupiter", C: "Jupiter and Saturn" }, correct: "B" },
+        { question: "🌡️ Which planet is the hottest in our solar system?", options: { A: "Mercury", B: "Venus", C: "Mars" }, correct: "B" },
+        { question: "❄️ Which planet is known as the Ice Giant?", options: { A: "Uranus", B: "Neptune", C: "Saturn" }, correct: "A" },
+        { question: "🌀 Which planet has a giant storm called the Great Red Spot?", options: { A: "Saturn", B: "Jupiter", C: "Neptune" }, correct: "B" },
+        { question: "🌎 Which planet is known as the Blue Planet?", options: { A: "Earth", B: "Neptune", C: "Uranus" }, correct: "A" },
+        
+        // Earth Science & Environment (56-75)
+        { question: "🌊 What percentage of Earth is covered by water?", options: { A: "50%", B: "71%", C: "90%" }, correct: "B" },
+        { question: "🌋 What is molten rock inside the Earth called?", options: { A: "Lava", B: "Magma", C: "Rock" }, correct: "B" },
+        { question: "🌋 What is molten rock outside the Earth called?", options: { A: "Lava", B: "Magma", C: "Ash" }, correct: "A" },
+        { question: "🌍 What is the outermost layer of the Earth?", options: { A: "Mantle", B: "Crust", C: "Core" }, correct: "B" },
+        { question: "🌊 What causes ocean tides?", options: { A: "Wind", B: "Moon's gravity", C: "Earth's rotation" }, correct: "B" },
+        { question: "🏔️ What is the tallest mountain on Earth?", options: { A: "K2", B: "Everest", C: "Kangchenjunga" }, correct: "B" },
+        { question: "🌋 What is the largest volcano on Earth?", options: { A: "Mauna Loa", B: "Vesuvius", C: "Fuji" }, correct: "A" },
+        { question: "🌪️ What is a rotating column of air called?", options: { A: "Hurricane", B: "Tornado", C: "Cyclone" }, correct: "B" },
+        { question: "💨 What scale measures wind speed in hurricanes?", options: { A: "Richter", B: "Saffir-Simpson", C: "Fujita" }, correct: "B" },
+        { question: "📏 What scale measures earthquake magnitude?", options: { A: "Richter", B: "Celsius", C: "Fahrenheit" }, correct: "A" },
+        { question: "🌊 What is the deepest ocean on Earth?", options: { A: "Atlantic", B: "Pacific", C: "Indian" }, correct: "B" },
+        { question: "🏝️ What is the largest desert on Earth?", options: { A: "Sahara", B: "Antarctic", C: "Gobi" }, correct: "B" },
+        { question: "🌳 What is the largest rainforest in the world?", options: { A: "Congo", B: "Amazon", C: "Daintree" }, correct: "B" },
+        { question: "💨 What gas is most abundant in Earth's atmosphere?", options: { A: "Oxygen", B: "Nitrogen", C: "Argon" }, correct: "B" },
+        { question: "🌿 What gas do plants release during photosynthesis?", options: { A: "Oxygen", B: "Carbon Dioxide", C: "Nitrogen" }, correct: "A" },
+        { question: "🌍 What is the greenhouse effect?", options: { A: "Trapping heat", B: "Cooling Earth", C: "Creating ozone" }, correct: "A" },
+        { question: "♻️ What does the 'R' in the 3 R's stand for?", options: { A: "Reuse", B: "Recycle", C: "Both A and B" }, correct: "C" },
+        { question: "💡 What is the cleanest energy source?", options: { A: "Coal", B: "Solar", C: "Natural Gas" }, correct: "B" },
+        { question: "🌊 What is desalination?", options: { A: "Removing salt from water", B: "Adding salt to water", C: "Freezing water" }, correct: "A" },
+        { question: "🌱 What is the top layer of soil called?", options: { A: "Subsoil", B: "Topsoil", C: "Bedrock" }, correct: "B" },
+        
+        // Health & Medicine (76-90)
+        { question: "❤️ How many chambers does the human heart have?", options: { A: "2", B: "4", C: "6" }, correct: "B" },
+        { question: "🫁 What is the main function of the lungs?", options: { A: "Pump blood", B: "Exchange gases", C: "Digest food" }, correct: "B" },
+        { question: "🍽️ What enzyme breaks down food in the mouth?", options: { A: "Pepsin", B: "Amylase", C: "Lipase" }, correct: "B" },
+        { question: "💊 What is the most common vitamin found in oranges?", options: { A: "Vitamin A", B: "Vitamin C", C: "Vitamin D" }, correct: "B" },
+        { question: "🥛 Which nutrient is important for strong bones?", options: { A: "Iron", B: "Calcium", C: "Potassium" }, correct: "B" },
+        { question: "🏥 What does the acronym CPR stand for?", options: { A: "Cardio Pulmonary Resuscitation", B: "Critical Patient Rescue", C: "Chest Pressure Relief" }, correct: "A" },
+        { question: "💉 What is the name of the vaccine that eradicated smallpox?", options: { A: "BCG", B: "Vaccinia", C: "Polio" }, correct: "B" },
+        { question: "🦠 What is the smallest living organism?", options: { A: "Virus", B: "Bacteria", C: "Fungi" }, correct: "B" },
+        { question: "🧬 What is the basic unit of life?", options: { A: "Atom", B: "Cell", C: "Molecule" }, correct: "B" },
+        { question: "🧪 What is the study of genes called?", options: { A: "Biology", B: "Genetics", C: "Chemistry" }, correct: "B" },
+        { question: "🩺 What instrument is used to listen to the heart?", options: { A: "Stethoscope", B: "Otoscope", C: "Thermometer" }, correct: "A" },
+        { question: "💤 How many hours of sleep does an average adult need?", options: { A: "4-5", B: "7-9", C: "10-12" }, correct: "B" },
+        { question: "💧 What percentage of the human body is water?", options: { A: "40%", B: "60%", C: "80%" }, correct: "B" },
+        { question: "🏃 What is the largest organ in the human body?", options: { A: "Liver", B: "Skin", C: "Heart" }, correct: "B" },
+        { question: "🧠 How many neurons are in the human brain?", options: { A: "1 million", B: "86 billion", C: "1 trillion" }, correct: "B" },
+        
+        // Technology & Inventions (91-100)
+        { question: "💻 Who invented the World Wide Web?", options: { A: "Bill Gates", B: "Tim Berners-Lee", C: "Steve Jobs" }, correct: "B" },
+        { question: "📱 Who invented the telephone?", options: { A: "Edison", B: "Bell", C: "Tesla" }, correct: "B" },
+        { question: "⚡ Who invented the alternating current (AC) system?", options: { A: "Edison", B: "Tesla", C: "Faraday" }, correct: "B" },
+        { question: "✈️ Who invented the airplane?", options: { A: "Wright Brothers", B: "Lindbergh", C: "Boeing" }, correct: "A" },
+        { question: "💡 Who invented the light bulb?", options: { A: "Edison", B: "Tesla", C: "Franklin" }, correct: "A" },
+        { question: "🎥 Who invented the motion picture camera?", options: { A: "Lumiere Brothers", B: "Edison", C: "Kodak" }, correct: "A" },
+        { question: "🚗 Who invented the first practical automobile?", options: { A: "Ford", B: "Benz", C: "Daimler" }, correct: "B" },
+        { question: "💾 What does 'USB' stand for?", options: { A: "Universal Serial Bus", B: "United System Bus", C: "Universal Storage Bus" }, correct: "A" },
+        { question: "🌐 What does 'WiFi' stand for?", options: { A: "Wireless Fidelity", B: "Wireless Finder", C: "Wide Frequency" }, correct: "A" },
+        { question: "🤖 What is the name of the first humanoid robot?", options: { A: "ASIMO", B: "Atlas", C: "Sophia" }, correct: "A" }
+    ];
+
+    const QUESTION_BANK_SIZE = SCIENCE_QUESTION_BANK.length;
+    document.getElementById('bank-size').innerText = QUESTION_BANK_SIZE;
+    
+    // Randomly select 3 unique questions
+    function getRandomQuestions(count = 3) {
+        const shuffled = [...SCIENCE_QUESTION_BANK];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled.slice(0, count);
+    }
+    
+    let activeQuestions = [];
+    let currentQuizIdx = 0;
+    
+    // ========== THREE.JS SETUP ==========
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a1030);
+    scene.fog = new THREE.FogExp2(0x0a1030, 0.008);
+    
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 400);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+    
+    // Lighting
+    const ambient = new THREE.AmbientLight(0x404060);
+    scene.add(ambient);
+    const mainLight = new THREE.DirectionalLight(0xfff5e0, 1.2);
+    mainLight.position.set(30, 50, 20);
+    mainLight.castShadow = true;
+    scene.add(mainLight);
+    const fillLight = new THREE.PointLight(0x5577aa, 0.4);
+    fillLight.position.set(0, 20, 0);
+    scene.add(fillLight);
+    
+    let platforms = [];
+    let choiceGates = [];
+    let checkpoints = [];
+    let THE_STARTING_SPAWN = new THREE.Vector3(0, 3.2, 0);
+    let currentSpawnPoint = new THREE.Vector3(0, 3.2, 0);
+    
+    // Player
+    const player = {
+        mesh: null,
+        leftArm: null, rightArm: null,
+        leftLeg: null, rightLeg: null,
+        velocity: new THREE.Vector3(0, 0, 0),
+        onGround: false,
+        speed: 15,
+        jumpPower: 15.5,
+        movingFlag: false
+    };
+    
+    const keys = {};
+    const cameraState = { distance: 12, height: 3.8, yaw: 0, pitch: -0.25 };
+    let clock = new THREE.Clock();
+    let gameCompleted = false;
+    
+    // UI Functions
+    function refreshQuizUI() {
+        if (gameCompleted || currentQuizIdx >= activeQuestions.length) {
+            document.getElementById('quiz-question-text').innerHTML = "🏆✨ CONGRATULATIONS! ✨🏆<br>You're a Science Master!";
+            document.querySelector('.options-panel').style.opacity = '0.5';
+            document.getElementById('quiz-stage-badge').innerHTML = "🎉 VICTORY! 🎉";
+            document.getElementById('progress-display').innerHTML = "🏅 COMPLETED! 🏅";
+            return;
+        }
+        const qData = activeQuestions[currentQuizIdx];
+        document.getElementById('quiz-question-text').innerHTML = qData.question;
+        document.getElementById('opt-A-text').innerHTML = qData.options.A;
+        document.getElementById('opt-B-text').innerHTML = qData.options.B;
+        document.getElementById('opt-C-text').innerHTML = qData.options.C;
+        document.getElementById('quiz-stage-badge').innerHTML = `🎲 RANDOM CHALLENGE ${currentQuizIdx+1}/${activeQuestions.length}`;
+        document.getElementById('current-q-num').innerText = currentQuizIdx+1;
+        document.getElementById('total-q-count').innerText = activeQuestions.length;
+    }
+    
+    function addChatMessage(text, isError = false) {
+        const container = document.getElementById('chat-messages');
+        const msgDiv = document.createElement('div');
+        msgDiv.style.marginBottom = '4px';
+        if (isError) {
+            msgDiv.innerHTML = `❌ ${text}`;
+            msgDiv.style.color = "#ffaaaa";
+        } else {
+            msgDiv.innerHTML = `💬 ${text}`;
+            msgDiv.style.color = "#ddffaa";
+        }
+        container.appendChild(msgDiv);
+        if (container.children.length > 6) container.removeChild(container.children[0]);
+        container.scrollTop = container.scrollHeight;
+    }
+    
+    function resetPlayerToSpawn() {
+        if (player.mesh) {
+            player.mesh.position.copy(currentSpawnPoint);
+            player.velocity.set(0, 0, 0);
+        }
+    }
+    
+    // COMPLETE GAME RESET
+    function fullGameReset() {
+        currentSpawnPoint = THE_STARTING_SPAWN.clone();
+        
+        if (player.mesh) {
+            player.mesh.position.copy(currentSpawnPoint);
+            player.velocity.set(0, 0, 0);
+            player.onGround = true;
+        }
+        
+        activeQuestions = getRandomQuestions(3);
+        currentQuizIdx = 0;
+        gameCompleted = false;
+        
+        refreshQuizUI();
+        document.querySelector('.options-panel').style.opacity = '1';
+        
+        addChatMessage(`🔄 FULL RESTART! From ${QUESTION_BANK_SIZE}+ question bank! 🔄`, false);
+        addChatMessage(`📚 NEW random questions! First: ${activeQuestions[0].question.substring(0, 55)}...`, false);
+    }
+    
+    // World Building
+    function createPlatform(w, h, d, x, y, z, color, emissive = 0x000000) {
+        const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.4, emissive: emissive });
+        const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        block.position.set(x, y, z);
+        block.receiveShadow = true;
+        block.castShadow = true;
+        scene.add(block);
+        platforms.push(block);
+        return block;
+    }
+    
+    function addCheckpoint(x, y, z, color = 0x44aaff) {
+        const cp = createPlatform(10, 0.5, 10, x, y, z, color);
+        checkpoints.push({ mesh: cp, position: new THREE.Vector3(x, y + 1.5, z) });
+        return cp;
+    }
+    
+    function buildScienceWorld() {
+        createPlatform(20, 1, 20, 0, 0, 0, 0x5a6e7a);
+        addCheckpoint(0, 1.2, 0, 0x88bbee);
+        
+        let zCursor = -18;
+        createPlatform(12, 1, 8, 0, 2, zCursor, 0x77aa77);
+        addCheckpoint(0, 3.2, zCursor, 0x77dd77);
+        zCursor -= 14;
+        
+        for (let qIdx = 0; qIdx < 3; qIdx++) {
+            createPlatform(18, 1, 10, 0, 2.5, zCursor, 0x8f8fbc);
+            addCheckpoint(0, 4, zCursor, 0xaaccff);
+            zCursor -= 12;
+            
+            const offsets = [-7, 0, 7];
+            const colorsChoice = [0xdd5555, 0x55dd55, 0x5577dd];
+            const choiceLetters = ['A', 'B', 'C'];
+            
+            for (let i = 0; i < 3; i++) {
+                const gateMesh = createPlatform(5.5, 0.8, 8, offsets[i], 1.6, zCursor, colorsChoice[i]);
+                choiceGates.push({
+                    mesh: gateMesh,
+                    belongsToStage: qIdx,
+                    letter: choiceLetters[i]
+                });
+            }
+            
+            const beamMat = new THREE.MeshStandardMaterial({ color: 0xffaa55, emissive: 0x442200 });
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(22, 0.4, 1.5), beamMat);
+            beam.position.set(0, 2.2, zCursor);
+            scene.add(beam);
+            zCursor -= 13;
+        }
+        
+        createPlatform(22, 1.2, 22, 0, 2.5, zCursor - 5, 0xffcc44, 0x442200);
+        addCheckpoint(0, 3.8, zCursor - 5, 0xffaa33);
+        
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(12, 0.4, 32, 100), new THREE.MeshStandardMaterial({ color: 0xffaa44, emissive: 0xff4400 }));
+        ring.position.set(0, 3.0, zCursor - 5);
+        ring.rotation.x = Math.PI / 2;
+        scene.add(ring);
+    }
+    
+    // Avatar
+    function buildAvatar() {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3c8aff });
+        const headMat = new THREE.MeshStandardMaterial({ color: 0xffdc9a });
+        
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.2, 1.2), bodyMat);
+        torso.position.y = 2.4;
+        torso.castShadow = true;
+        group.add(torso);
+        
+        const head = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.3), headMat);
+        head.position.y = 3.8;
+        head.castShadow = true;
+        group.add(head);
+        
+        const leftArm = new THREE.Group();
+        leftArm.position.set(-1.1, 3.3, 0);
+        const leftArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.9), bodyMat);
+        leftArmMesh.position.set(0, -0.9, 0);
+        leftArm.add(leftArmMesh);
+        group.add(leftArm);
+        
+        const rightArm = new THREE.Group();
+        rightArm.position.set(1.1, 3.3, 0);
+        const rightArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.9), bodyMat);
+        rightArmMesh.position.set(0, -0.9, 0);
+        rightArm.add(rightArmMesh);
+        group.add(rightArm);
+        
+        const leftLeg = new THREE.Group();
+        leftLeg.position.set(-0.7, 1.2, 0);
+        const leftLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.9), bodyMat);
+        leftLegMesh.position.set(0, -0.9, 0);
+        leftLeg.add(leftLegMesh);
+        group.add(leftLeg);
+        
+        const rightLeg = new THREE.Group();
+        rightLeg.position.set(0.7, 1.2, 0);
+        const rightLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.9), bodyMat);
+        rightLegMesh.position.set(0, -0.9, 0);
+        rightLeg.add(rightLegMesh);
+        group.add(rightLeg);
+        
+        player.mesh = group;
+        player.leftArm = leftArm;
+        player.rightArm = rightArm;
+        player.leftLeg = leftLeg;
+        player.rightLeg = rightLeg;
+        player.mesh.position.copy(currentSpawnPoint);
+        scene.add(player.mesh);
+    }
+    
+    // Game Loop
+    function updateGame(delta) {
+        if (!player.mesh) return;
+        const move = new THREE.Vector3(0,0,0);
+        const chatActive = document.activeElement === document.getElementById('chat-input-field');
+        if (!chatActive && !gameCompleted) {
+            if (keys['KeyW']) move.z -= 1;
+            if (keys['KeyS']) move.z += 1;
+            if (keys['KeyA']) move.x -= 1;
+            if (keys['KeyD']) move.x += 1;
+        }
+        
+        player.movingFlag = move.length() > 0;
+        if (player.movingFlag) {
+            move.normalize();
+            move.applyAxisAngle(new THREE.Vector3(0,1,0), cameraState.yaw);
+            player.velocity.x = move.x * player.speed;
+            player.velocity.z = move.z * player.speed;
+            const targetRot = Math.atan2(move.x, move.z);
+            player.mesh.rotation.y = THREE.MathUtils.lerp(player.mesh.rotation.y, targetRot, 0.2);
+        } else {
+            player.velocity.x *= 0.92;
+            player.velocity.z *= 0.92;
+        }
+        
+        player.velocity.y -= 32 * delta;
+        player.mesh.position.x += player.velocity.x * delta;
+        player.mesh.position.z += player.velocity.z * delta;
+        player.mesh.position.y += player.velocity.y * delta;
+        
+        player.onGround = false;
+        const playerBox = new THREE.Box3().setFromObject(player.mesh);
+        playerBox.min.y += 0.2;
+        
+        platforms.forEach(plat => {
+            const platBox = new THREE.Box3().setFromObject(plat);
+            if (playerBox.intersectsBox(platBox)) {
+                if (player.velocity.y <= 0 && player.mesh.position.y + 0.5 >= platBox.max.y - 0.2) {
+                    player.mesh.position.y = platBox.max.y;
+                    player.velocity.y = 0;
+                    player.onGround = true;
+                }
+            }
+        });
+        
+        if (!gameCompleted && currentQuizIdx < activeQuestions.length) {
+            const currentQuestion = activeQuestions[currentQuizIdx];
+            for (let gate of choiceGates) {
+                const gateBox = new THREE.Box3().setFromObject(gate.mesh);
+                if (playerBox.intersectsBox(gateBox)) {
+                    if (player.velocity.y <= 0 && player.mesh.position.y + 0.4 >= gateBox.max.y - 0.2) {
+                        player.mesh.position.y = gateBox.max.y;
+                        player.velocity.y = 0;
+                        player.onGround = true;
+                        if (gate.belongsToStage === currentQuizIdx) {
+                            const isCorrect = (gate.letter === currentQuestion.correct);
+                            if (isCorrect) {
+                                if (currentQuizIdx + 1 < activeQuestions.length) {
+                                    currentQuizIdx++;
+                                    refreshQuizUI();
+                                    addChatMessage(`✅ CORRECT! Next: ${activeQuestions[currentQuizIdx].question.substring(0, 50)}...`, false);
+                                } else {
+                                    gameCompleted = true;
+                                    refreshQuizUI();
+                                    addChatMessage("🌟 AMAZING! You've completed all 3 random challenges! 🌟", false);
+                                    addChatMessage(`🏆 You mastered questions from ${QUESTION_BANK_SIZE}+ science database! Press R for new ones!`, false);
+                                }
+                            } else {
+                                addChatMessage("❌ OOPS! Wrong answer! Respawning at checkpoint!", true);
+                                resetPlayerToSpawn();
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        
+        checkpoints.forEach(cp => {
+            const cpBox = new THREE.Box3().setFromObject(cp.mesh);
+            cpBox.expandByScalar(1.2);
+            if (playerBox.intersectsBox(cpBox)) {
+                currentSpawnPoint.copy(cp.position);
+            }
+        });
+        
+        if (keys['Space'] && player.onGround && !chatActive) {
+            player.velocity.y = player.jumpPower;
+            player.onGround = false;
+        }
+        
+        if (player.mesh.position.y < -12) resetPlayerToSpawn();
+        
+        if (player.movingFlag && player.onGround) {
+            const t = performance.now() / 120;
+            const swing = Math.sin(t) * 0.9;
+            if (player.leftArm) player.leftArm.rotation.x = swing;
+            if (player.rightArm) player.rightArm.rotation.x = -swing;
+            if (player.leftLeg) player.leftLeg.rotation.x = -swing * 0.7;
+            if (player.rightLeg) player.rightLeg.rotation.x = swing * 0.7;
+        } else {
+            if (player.leftArm) player.leftArm.rotation.x *= 0.9;
+            if (player.rightArm) player.rightArm.rotation.x *= 0.9;
+        }
+        
+        const camX = player.mesh.position.x + Math.sin(cameraState.yaw) * Math.cos(cameraState.pitch) * cameraState.distance;
+        const camY = player.mesh.position.y + cameraState.height + Math.sin(cameraState.pitch) * cameraState.distance;
+        const camZ = player.mesh.position.z + Math.cos(cameraState.yaw) * Math.cos(cameraState.pitch) * cameraState.distance;
+        camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.1);
+        camera.lookAt(player.mesh.position.clone().add(new THREE.Vector3(0, 2.4, 0)));
+    }
+    
+    function animate() {
+        requestAnimationFrame(animate);
+        const delta = Math.min(clock.getDelta(), 0.033);
+        updateGame(delta);
+        renderer.render(scene, camera);
+    }
+    
+    // Event Handlers
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'KeyR') {
+            e.preventDefault();
+            fullGameReset();
+        }
+        if (e.code === 'Slash') {
+            e.preventDefault();
+            document.getElementById('chat-input-field').focus();
+        }
+    });
+    
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    
+    document.getElementById('play-overlay').addEventListener('click', () => {
+        document.body.requestPointerLock();
+    });
+    
+    document.addEventListener('pointerlockchange', () => {
+        if (document.pointerLockElement === document.body) {
+            document.getElementById('play-overlay').style.display = 'none';
+        } else {
+            document.getElementById('play-overlay').style.display = 'flex';
+        }
+    });
+    
+    window.addEventListener('mousemove', (e) => {
+        if (document.pointerLockElement === document.body) {
+            cameraState.yaw -= e.movementX * 0.0028;
+            cameraState.pitch -= e.movementY * 0.0028;
+            cameraState.pitch = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 3.5, cameraState.pitch));
+        }
+    });
+    
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    
+    document.getElementById('chat-input-field').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const val = e.target.value.trim();
+            if (val) addChatMessage(val, false);
+            e.target.value = '';
+        }
+    });
+    
+    // Initialize Game
+    activeQuestions = getRandomQuestions(3);
+    buildScienceWorld();
+    buildAvatar();
+    refreshQuizUI();
+    currentSpawnPoint = THE_STARTING_SPAWN.clone();
+    resetPlayerToSpawn();
+    animate();
+    
+    setTimeout(() => {
+        const loaderDiv = document.getElementById('loader-screen');
+        if (loaderDiv) {
+            loaderDiv.style.opacity = '0';
+            setTimeout(() => loaderDiv.remove(), 800);
+        }
+        addChatMessage(`🎲 Welcome! ${QUESTION_BANK_SIZE}+ science questions loaded!`, false);
+        addChatMessage(`📚 Each game picks 3 random questions. Press R for new ones!`, false);
+        addChatMessage(`📖 First: ${activeQuestions[0].question.substring(0, 55)}...`, false);
+    }, 1300);
+</script>
+</body>
+</html>
