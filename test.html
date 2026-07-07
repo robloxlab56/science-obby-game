@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blox Space Trivia Obby Simulator</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle, #2c3e50, #0f171e);
+            color: #ffffff;
+            font-family: 'Arial Black', 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        /* Topbar Core GUI */
+        .roblox-topbar {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+        }
+        .topbar-icon {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 1.1em;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Leaderboard Panel */
+        .roblox-leaderboard {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.65);
+            border-radius: 8px;
+            padding: 12px 20px;
+            min-width: 180px;
+            text-align: right;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+        .leaderboard-row {
+            font-size: 0.95em;
+            margin: 6px 0;
+            display: flex;
+            justify-content: space-between;
+            text-shadow: 1px 1px 2px #000;
+        }
+        .stat-val { color: #00ffa6; }
+        .stat-item { color: #ffaa00; }
+
+        /* Main Game Box */
+        #game-container {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            border: 4px solid #334155;
+            box-shadow: 0px 8px 0px #0f172a;
+            max-width: 500px;
+            width: 95%;
+        }
+
+        #question, .shop-title {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            text-shadow: 2px 2px #000;
+        }
+
+        /* Live Action Canvas Window */
+        #obby-canvas {
+            background: #0b0f19;
+            border: 3px solid #475569;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: block;
+            width: 100%;
+        }
+
+        /* Buttons Styling */
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            background: #0084ff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Arial Black', sans-serif;
+            font-size: 1.05em;
+            cursor: pointer;
+            box-shadow: 0px 4px 0px #0056a6;
+            text-shadow: 1px 1px 2px #000;
+            position: relative;
+        }
+        .btn:hover { background: #0091ff; }
+        .btn:active { top: 4px; box-shadow: none; }
+
+        .choice-btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        /* Shop System Layout */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+        .shop-card {
+            background: #111827;
+            border: 2px solid #4b5563;
+            border-radius: 8px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .shop-card p { margin: 3px 0; font-size: 0.8em; }
+        .buy-btn {
+            background: #e11d48;
+            box-shadow: 0px 3px 0px #9f1239;
+            padding: 5px;
+            font-size: 0.85em;
+            margin: 4px 0 0 0;
+        }
+        .buy-btn:hover { background: #f43f5e; }
+        .buy-btn.owned { background: #10b981; box-shadow: 0px 3px 0px #047857; }
+
+        .nav-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .shop-toggle-btn { background: #10b981; box-shadow: 0px 4px 0px #047857; }
+        .shop-toggle-btn:hover { background: #34d399; }
+
+        #message {
+            margin-top: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            height: 25px;
+            text-shadow: 2px 2px #000;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="roblox-topbar">
+        <div class="topbar-icon">☰</div>
+        <div class="topbar-icon">💬</div>
+    </div>
+
+    <div class="roblox-leaderboard">
+        <div class="leaderboard-row"><span>Stage:</span> <span id="level" class="stat-val">1</span></div>
+        <div class="leaderboard-row"><span>Coins:</span> <span id="score" class="stat-val">0</span></div>
+        <div class="leaderboard-row"><span>HP:</span> <span id="health" style="color: #ff4747;">❤️❤️❤️</span></div>
+        <hr style="border: 1px solid rgba(255,255,255,0.1); margin: 6px 0;">
+        <div class="leaderboard-row"><span>Pet:</span> <span id="equipped-pet" class="stat-item">None</span></div>
+        <div class="leaderboard-row"><span>Suit:</span> <span id="equipped-suit" class="stat-item">Default</span></div>
+    </div>
+
+    <div id="game-container">
+        
+        <canvas id="obby-canvas" width="460" height="150"></canvas>
+
+        <div id="quiz-view">
+            <div id="question">Loading Obby...</div>
+            <div id="choices" class="choice-btn-grid"></div>
+        </div>
+
+        <div id="shop-view" style="display: none;">
+            <div class="shop-title">🛒 PET & SUIT SHOP (1000 ITEMS)</div>
+            <div class="shop-grid" id="shop-items"></div>
+            <button class="btn" style="background: #a855f7; box-shadow: 0px 4px 0px #7e22ce; padding: 6px; font-size: 0.9em;" onclick="loadMoreItems()">Next Page ⬇️</button>
+        </div>
+
+        <div id="message"></div>
+
+        <div class="nav-container">
+            <button class="btn shop-toggle-btn" id="toggle-btn" onclick="toggleShop()">Open Shop 🛒</button>
+        </div>
+    </div>
+
+    <script>
+        const questionPool = [
+            { q: "What is the largest planet in our solar system?", choices: ["Mars", "Jupiter", "Saturn", "Earth"], answer: "Jupiter" },
+            { q: "What do bees collect to make honey?", choices: ["Nectar", "Leaves", "Water", "Dirt"], answer: "Nectar" },
+            { q: "How many legs does a spider have?", choices: ["6", "8", "10", "12"], answer: "8" },
+            { q: "What is the freezing point of water?", choices: ["0°C", "100°C", "-10°C", "32°C"], answer: "0°C" },
+            { q: "Which animal is known as the King of the Jungle?", choices: ["Tiger", "Elephant", "Lion", "Bear"], answer: "Lion" },
+            { q: "What color do you get by mixing red and yellow?", choices: ["Green", "Purple", "Orange", "Brown"], answer: "Orange" }
+        ];
+
+        // --- PROCEDURAL SHOP GENERATION (1000 ITEMS) ---
+        const shopItems = [];
+        const adjectives = ["Neon", "Dark", "Galaxy", "Quantum", "Cyber", "Void", "Plasma", "Astro", "Solar", "Lunar", "Crystal", "Magma", "Glitch", "Hyper"];
+        const petNouns = [{n:"Puppy", e:"🐶"}, {n:"Kitten", e:"🐱"}, {n:"Dragon", e:"🐉"}, {n:"Sprite", e:"✨"}, {n:"Bot", e:"🤖"}, {n:"Alien", e:"👽"}, {n:"Ghost", e:"👻"}];
+        const suitNouns = [{n:"Suit", c:"#00ffcc"}, {n:"Armor", c:"#ffaa00"}, {n:"Valkyrie", c:"#ff00ff"}, {n:"Helmet", c:"#e11d48"}, {n:"Aura", c:"#3b82f6"}];
+
+        for(let i = 0; i < 500; i++) {
+            let adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+            let pet = petNouns[Math.floor(Math.random() * petNouns.length)];
+            let price = Math.floor(Math.random() * 800) + 50;
+            shopItems.push({ id: "pet_" + i, name: `${adj} ${pet.n}`, emoji: pet.e, cost: price, type: "pet", owned: false });
+        }
+        for(let i = 0; i < 500; i++) {
+            let adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+            let suit = suitNouns[Math.floor(Math.random() * suitNouns.length)];
+            let price = Math.floor(Math.random() * 800) + 50;
+            shopItems.push({ id: "suit_" + i, name: `${adj} ${suit.n}`, color: suit.c, cost: price, type: "suit", owned: false });
+        }
+        shopItems.sort((a, b) => a.cost - b.cost);
+
+        // --- GAME SYSTEM DATA VARIABLES ---
+        let currentHealth = 3;
+        let score = 100; 
+        let level = 1;
+        let questionsAnsweredInLevel = 0;
+        let activeQuestion = {};
+        let isShopOpen = false;
+        
+        let equippedPet = "None";
+        let equippedPetEmoji = "";
+        let equippedSuit = "Default";
+        let equippedSuitColor = "#e2e8f0"; // Classic avatar greyish-white
+
+        let shopDisplayLimit = 20;
+        let availableQuestions = [...questionPool].sort(() => Math.random() - 0.5);
+
+        // --- ANIMATION ENGINE VARIABLES ---
+        const canvas = document.getElementById("obby-canvas");
+        const ctx = canvas.getContext("2d");
+        
+        let playerX = 220;
+        let playerY = 100;
+        let targetX = 220;
+        let isJumping = false;
+        let jumpProgress = 0;
+        let bobTimer = 0;
+        let playerStatus = "idle"; // idle, victory, oof
+
+        // --- DATASTORE (LOCAL STORAGE) SYSTEMS ---
+        function saveGameData() {
+            const gameSave = {
+                score: score,
+                level: level,
+                equippedPet: equippedPet,
+                equippedPetEmoji: equippedPetEmoji,
+                equippedSuit: equippedSuit,
+                equippedSuitColor: equippedSuitColor,
+                ownedIds: shopItems.filter(i => i.owned).map(i => i.id)
+            };
+            localStorage.setItem("roblox_space_obby_save", JSON.stringify(gameSave));
+        }
+
+        function loadGameData() {
+            const savedData = localStorage.getItem("roblox_space_obby_save");
+            if (savedData) {
+                try {
+                    const data = JSON.parse(savedData);
+                    score = data.score ?? 100;
+                    level = data.level ?? 1;
+                    equippedPet = data.equippedPet ?? "None";
+                    equippedPetEmoji = data.equippedPetEmoji ?? "";
+                    equippedSuit = data.equippedSuit ?? "Default";
+                    equippedSuitColor = data.equippedSuitColor ?? "#e2e8f0";
+                    if (data.ownedIds) {
+                        data.ownedIds.forEach(id => {
+                            let item = shopItems.find(i => i.id === id);
+                            if(item) item.owned = true;
+                        });
+                    }
+                } catch (e) { console.log("Data corrupted, restarting fresh."); }
+            }
+        }
+
+        // --- INTERACTIVE GRAPHICS LAYER (CANVAS LOOP) ---
+        function drawCanvasGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            bobTimer += 0.08;
+
+            // Draw Space Dust/Stars Background
+            ctx.fillStyle = "rgba(255,255,255,0.15)";
+            for(let i=1; i<=4; i++) { ctx.fillRect((i*90), 20 + (Math.sin(bobTimer+i)*5), 3, 3); }
+
+            // Draw the 4 Answer Action Pads
+            const padColors = ["#ef4444", "#3b82f6", "#10b981", "#eab308"];
+            for(let i = 0; i < 4; i++) {
+                ctx.fillStyle = padColors[i];
+                ctx.fillRect(30 + (i * 105), 115, 85, 12);
+                // 3D Rim Border
+                ctx.fillStyle = "rgba(0,0,0,0.3)";
+                ctx.fillRect(30 + (i * 105), 123, 85, 4);
+                
+                // Numbers Label Inside Pads
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 10px sans-serif";
+                ctx.fillText(i + 1, 68 + (i * 105), 125);
+            }
+
+            // Handle Jumping Math Physics
+            if (isJumping) {
+                jumpProgress += 0.05;
+                playerX = playerX + (targetX - playerX) * 0.15;
+                // Parabolic Arc Curve for Height
+                playerY = 100 - Math.sin(jumpProgress * Math.PI) * 45;
+
+                if (jumpProgress >= 1) {
+                    isJumping = false;
+                    jumpProgress = 0;
+                    playerY = 100;
+                }
+            } else if (playerStatus === "idle") {
+                // Smooth drift back to safe layout deck
+                playerX += (220 - playerX) * 0.08;
+            }
+
+            // Render Character Model Skin (Roblox Block Design)
+            ctx.save();
+            if (playerStatus === "oof") {
+                ctx.fillStyle = "#ff4747"; // Turn dark red on death
+            } else {
+                ctx.fillStyle = equippedSuitColor;
+                // Special Suit Glowing Aura Effects
+                if(equippedSuit !== "Default") {
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = equippedSuitColor;
+                }
+            }
+
+            // Draw Leg blocks, Torso box, and Yellow head
+            ctx.fillRect(playerX - 8, playerY + 8, 7, 10);  // Left Leg
+            ctx.fillRect(playerX + 1, playerY + 8, 7, 10);  // Right Leg
+            ctx.fillRect(playerX - 10, playerY - 8, 20, 16); // Torso Main
+            ctx.fillStyle = "#ffe066"; // Standard Roblox Head Yellow
+            ctx.fillRect(playerX - 6, playerY - 18, 12, 10); // Head
+            ctx.restore();
+
+            // Render Dynamic Equipped Companion Pet
+            if (equippedPet !== "None" && playerStatus !== "oof") {
+                let petYOffset = Math.sin(bobTimer) * 4;
+                ctx.font = "16px sans-serif";
+                ctx.fillText(equippedPetEmoji, playerX - 28, playerY - 4 + petYOffset);
+            }
+
+            requestAnimationFrame(drawCanvasGame);
+        }
+
+        // --- CORE APPLICATIONS ENGINE ---
+        function updateDisplay() {
+            document.getElementById("score").innerText = score;
+            document.getElementById("level").innerText = level;
+            document.getElementById("health").innerText = "❤️".repeat(currentHealth);
+            document.getElementById("equipped-pet").innerText = equippedPet;
+            document.getElementById("equipped-suit").innerText = equippedSuit;
+        }
+
+        function loadQuestion() {
+            if (currentHealth <= 0) return gameOver("Wipeout! Game Over.");
+
+            if (questionsAnsweredInLevel >= 3) {
+                level++;
+                questionsAnsweredInLevel = 0;
+                showMessage("STAGE CLEARED! 🏁", "#00ffa6");
+                saveGameData();
+                setTimeout(loadQuestion, 1500);
+                return;
+            }
+
+            if (availableQuestions.length === 0) {
+                availableQuestions = [...questionPool].sort(() => Math.random() - 0.5);
+            }
+
+            activeQuestion = availableQuestions.pop();
+            document.getElementById("question").innerText = activeQuestion.q;
+
+            // Generate Action buttons matched directly to canvas zones
+            const choicesDiv = document.getElementById("choices");
+            choicesDiv.innerHTML = "";
+
+            activeQuestion.choices.forEach((choice, index) => {
+                let btn = document.createElement("button");
+                btn.className = "btn";
+                // Color codes matches pad layouts visually
+                const hexColors = ["#ef4444", "#2563eb", "#059669", "#d97706"];
+                btn.style.background = hexColors[index];
+                btn.style.boxShadow = `0px 4px 0px rgba(0,0,0,0.4)`;
+                btn.innerText = `Pad ${index+1}: ${choice}`;
+                btn.onclick = () => triggerPadJump(index, choice);
+                choicesDiv.appendChild(btn);
+            });
+            updateDisplay();
+        }
+
+        function triggerPadJump(padIndex, selectedChoice) {
+            // Calculate destination pad coordinates
+            targetX = 65 + (padIndex * 105);
+            isJumping = true;
+            jumpProgress = 0;
+
+            document.querySelectorAll("#choices .btn").forEach(b => b.disabled = true);
+
+            // Wait until player lands on physical element pad before registering choice
+            setTimeout(() => {
+                checkAnswer(selectedChoice);
+            }, 600);
+        }
+
+        function checkAnswer(selectedChoice) {
+            if (selectedChoice === activeQuestion.answer) {
+                score += 50; 
+                questionsAnsweredInLevel++;
+                playerStatus = "victory";
+                showMessage("+50 Coins! 💰", "#00ffa6");
+            } else {
+                currentHealth--;
+                playerStatus = "oof";
+                showMessage("Oof! 💀", "#ff4747");
+            }
+
+            updateDisplay();
+            saveGameData();
+
+            setTimeout(() => { 
+                document.getElementById("message").innerText = ""; 
+                playerStatus = "idle";
+                loadQuestion(); 
+            }, 1200);
+        }
+
+        // --- MERCHANDISING STORES INTERACTION LAYER ---
+        function toggleShop() {
+            isShopOpen = !isShopOpen;
+            if (isShopOpen) {
+                document.getElementById("quiz-view").style.display = "none";
+                document.getElementById("shop-view").style.display = "block";
+                document.getElementById("toggle-btn").innerText = "Back to Game 🎮";
+                renderShop();
+            } else {
+                document.getElementById("quiz-view").style.display = "block";
+                document.getElementById("shop-view").style.display = "none";
+                document.getElementById("toggle-btn").innerText = "Open Shop 🛒";
+            }
+        }
+
+        function renderShop() {
+            const shopGrid = document.getElementById("shop-items");
+            shopGrid.innerHTML = "";
+            
+            for(let i = 0; i < shopDisplayLimit; i++) {
+                let item = shopItems[i];
+                let card = document.createElement("div");
+                card.className = "shop-card";
+                
+                let btnText = item.owned ? "Equip" : `${item.cost} Mins`;
+                let btnClass = item.owned ? "btn buy-btn owned" : "btn buy-btn";
+                
+                if((item.type === "pet" && equippedPet === item.name) || (item.type === "suit" && equippedSuit === item.name)) {
+                    btnText = "Equipped ✅";
+                }
+
+                card.innerHTML = `
+                    <p style="font-weight:bold;">${item.type === 'pet' ? item.emoji : '👕'} ${item.name}</p>
+                    <p style="color:#aaa; font-size: 0.7em;">Cost: ${item.cost} Coins</p>
+                    <button class="${btnClass}" onclick="handleShopClick('${item.id}')">${btnText}</button>
+                `;
+                shopGrid.appendChild(card);
+            }
+        }
+
+        function loadMoreItems() {
+            shopDisplayLimit += 20;
+            if(shopDisplayLimit > shopItems.length) shopDisplayLimit = shopItems.length;
+            renderShop();
+        }
+
+        function handleShopClick(id) {
+            const item = shopItems.find(i => i.id === id);
+            if (!item.owned) {
+                if (score >= item.cost) {
+                    score -= item.cost;
+                    item.owned = true;
+                    showMessage("Purchased! 🎉", "#00ffa6");
+                } else {
+                    showMessage("Not enough Coins! ❌", "#ff4747");
+                }
+            } else {
+                if (item.type === "pet") {
+                    equippedPet = item.name;
+                    equippedPetEmoji = item.emoji;
+                }
+                if (item.type === "suit") {
+                    equippedSuit = item.name;
+                    equippedSuitColor = item.color;
+                }
+                showMessage("Equipped! ✨", "#00ffa6");
+            }
+            updateDisplay();
+            saveGameData();
+            renderShop();
+        }
+
+        function showMessage(txt, color) {
+            let m = document.getElementById("message");
+            m.innerText = txt;
+            m.style.color = color;
+        }
+
+        function gameOver(msg) {
+            document.getElementById("quiz-view").style.display = "block";
+            document.getElementById("shop-view").style.display = "none";
+            document.getElementById("question").innerText = msg;
+            document.getElementById("choices").innerHTML = `<button class="btn" style="background: #10b981; box-shadow: 0px 4px 0px #047857;" onclick="resetWholeGame()">Respawn 🔄</button>`;
+            document.getElementById("toggle-btn").style.display = "none";
+        }
+
+        function resetWholeGame() {
+            localStorage.removeItem("roblox_space_obby_save");
+            location.reload();
+        }
+
+        // --- INITIATE RUNTIME BOOT ---
+        loadGameData();
+        loadQuestion();
+        drawCanvasGame();
+    </script>
+</body>
+</html>
